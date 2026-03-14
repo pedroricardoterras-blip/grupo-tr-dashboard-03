@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grupo TR — Painel Operacional</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0d0d0d;color:#fff;font-family:'Barlow',sans-serif;min-height:100vh;}
+.tr-header{background:#111;border-bottom:2px solid #c8f000;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100;}
+.period-bar-global{background:#0f0f0f;border-bottom:1px solid #1e1e1e;padding:9px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:52px;z-index:99;}
+.p-arr{background:#1a1a1a;border:1px solid #2a2a2a;color:#888;width:30px;height:30px;border-radius:3px;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s;line-height:1;flex-shrink:0;}
+.p-arr:hover{background:#222;color:#c8f000;border-color:#c8f000;}
+.p-lbl{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:#c8f000;min-width:120px;text-align:center;}
+.p-lbl.past{color:#666;} .p-lbl.future{color:#4a9eff;}
+.g-tag{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:3px 10px;border-radius:2px;background:rgba(200,240,0,.12);color:#c8f000;border:1px solid rgba(200,240,0,.3);}
+.g-tag.past{background:#1a1a1a;color:#555;border-color:#222;}
+.g-tag.future{background:rgba(74,158,255,.1);color:#4a9eff;border-color:rgba(74,158,255,.25);}
+.p-now{background:#1a1a1a;border:1px solid #2a2a2a;color:#777;font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:6px 12px;border-radius:3px;cursor:pointer;transition:all .15s;}
+.p-now:hover{border-color:#c8f000;color:#c8f000;}
+.p-view{background:#1a1a1a;border:1px solid #2a2a2a;color:#555;font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 10px;border-radius:3px;cursor:pointer;transition:all .15s;}
+.p-view.active,.p-view:hover{border-color:#c8f000;color:#c8f000;background:#161600;}
+
+.tr-brand{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:800;letter-spacing:2px;text-transform:uppercase;}
+.tr-brand span{color:#c8f000;}
+.tr-sub{font-size:10px;color:#555;letter-spacing:1px;text-transform:uppercase;margin-top:1px;}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.hdr-btn{background:#1a1a1a;border:1px solid #2a2a2a;color:#777;font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:6px 12px;border-radius:3px;cursor:pointer;transition:all .15s;}
+.hdr-btn:hover{border-color:#c8f000;color:#c8f000;}
+.hdr-date{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#444;letter-spacing:1px;text-transform:uppercase;}
+
+.alert-bar{background:#c8f000;padding:9px 20px;display:flex;align-items:center;gap:10px;}
+.alert-bar.hidden{display:none;}
+.alert-dot{width:7px;height:7px;background:#0d0d0d;border-radius:50%;flex-shrink:0;animation:blink 1.4s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.alert-text{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;color:#0d0d0d;letter-spacing:.5px;flex:1;}
+.alert-x{background:none;border:none;cursor:pointer;font-size:16px;color:#0d0d0d;font-weight:700;}
+
+.nav{display:flex;padding:0 20px;background:#111;gap:0;border-bottom:1px solid #1a1a1a;overflow-x:auto;}
+.nav-btn{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:11px 14px;background:none;border:none;color:#555;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;}
+.nav-btn.active{color:#c8f000;border-bottom-color:#c8f000;}
+.nav-btn:hover:not(.active){color:#aaa;}
+
+.content{padding:20px;max-width:1280px;margin:0 auto;}
+.section{display:none;} .section.active{display:block;}
+
+/* Metric cards */
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:14px;}
+.mc{background:#161616;border:1px solid #1e1e1e;border-radius:4px;padding:13px 15px;position:relative;overflow:hidden;}
+.mc::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:#2a2a2a;}
+.mc.lime::before{background:#c8f000;} .mc.warn::before{background:#f0a500;}
+.mc.danger::before{background:#e03e3e;} .mc.info::before{background:#4a9eff;}
+.mc.purple::before{background:#a855f7;}
+.mc-l{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#444;margin-bottom:5px;}
+.mc-v{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:800;color:#fff;line-height:1;}
+.mc-v.lime{color:#c8f000;} .mc-v.warn{color:#f0a500;} .mc-v.danger{color:#e03e3e;} .mc-v.info{color:#4a9eff;} .mc-v.purple{color:#a855f7;}
+.mc-s{font-size:10px;color:#333;margin-top:4px;}
+
+/* Panels */
+.panel{background:#161616;border:1px solid #1e1e1e;border-radius:4px;margin-bottom:13px;overflow:hidden;}
+.ph{padding:10px 15px;border-bottom:1px solid #1e1e1e;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.pt{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#555;}
+.pb{padding:13px 15px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;}
+@media(max-width:700px){.two-col,.three-col{grid-template-columns:1fr;} .mg{grid-template-columns:repeat(2,1fr);}}
+
+/* Client rows */
+.ci{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #1a1a1a;}
+.ci:last-child{border-bottom:none;}
+.cn{font-size:13px;font-weight:500;color:#ddd;}
+.cm{font-size:11px;color:#3a3a3a;margin-top:2px;}
+.cr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.badge{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:2px 8px;border-radius:2px;}
+.b-a{background:rgba(200,240,0,.1);color:#c8f000;border:1px solid rgba(200,240,0,.25);}
+.b-p{background:rgba(240,165,0,.1);color:#f0a500;border:1px solid rgba(240,165,0,.25);}
+.ib{background:#1e1e1e;border:1px solid #2a2a2a;border-radius:3px;color:#666;font-size:10px;padding:3px 8px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;transition:all .15s;}
+.ib:hover{background:#222;color:#c8f000;border-color:#c8f000;}
+.add-btn{background:#c8f000;color:#0d0d0d;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;padding:6px 14px;border:none;border-radius:3px;cursor:pointer;}
+.add-btn:hover{background:#d4ff0a;}
+
+/* Health score */
+.hs-bar{height:6px;border-radius:3px;margin-top:4px;}
+.hs-num{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;}
+
+/* Charts */
+.cw{position:relative;width:100%;height:190px;margin-top:10px;}
+
+/* Alerts / renewal */
+.rc{background:#1a0a0a;border:1px solid rgba(224,62,62,.3);border-radius:4px;padding:10px 13px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;}
+.rd{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;color:#e03e3e;}
+.rl{font-size:9px;color:#555;text-transform:uppercase;letter-spacing:1px;}
+
+/* Prog */
+.pw{background:#1a1a1a;border-radius:2px;height:5px;margin:7px 0 3px;}
+.pb2{height:5px;border-radius:2px;background:#c8f000;transition:width .4s;}
+.pl{display:flex;justify-content:space-between;font-size:11px;color:#444;}
+
+/* empty */
+.empty{font-size:12px;color:#2a2a2a;padding:10px 0;font-style:italic;}
+
+/* filter row */
+.frow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.fpill{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 12px;border-radius:3px;cursor:pointer;background:#1a1a1a;border:1px solid #2a2a2a;color:#555;transition:all .15s;}
+.fpill.active,.fpill:hover{border-color:#c8f000;color:#c8f000;background:#161600;}
+.fsearch{background:#111;border:1px solid #2a2a2a;border-radius:3px;color:#ddd;font-size:12px;padding:5px 10px;font-family:'Barlow',sans-serif;outline:none;width:180px;}
+.fsearch:focus{border-color:#c8f000;}
+
+/* Modal */
+.overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:500;align-items:center;justify-content:center;padding:20px;}
+.overlay.open{display:flex;}
+.modal{background:#161616;border:1px solid #2a2a2a;border-radius:6px;padding:20px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;}
+.mt2{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#c8f000;margin-bottom:14px;border-bottom:1px solid #1e1e1e;padding-bottom:9px;}
+.field{margin-bottom:10px;}
+.field label{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#444;display:block;margin-bottom:4px;}
+.field input,.field select,.field textarea{width:100%;background:#111;border:1px solid #2a2a2a;border-radius:3px;color:#ddd;font-size:13px;padding:8px 10px;font-family:'Barlow',sans-serif;outline:none;transition:border-color .15s;}
+.field input:focus,.field select:focus{border-color:#c8f000;}
+.field select option{background:#161616;}
+.ma{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
+.btn-c{background:#1e1e1e;border:1px solid #2a2a2a;color:#777;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:7px 14px;border-radius:3px;cursor:pointer;}
+.btn-s{background:#c8f000;border:none;color:#0d0d0d;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:7px 14px;border-radius:3px;cursor:pointer;}
+.btn-s:hover{background:#d4ff0a;}
+.btn-d{background:#2a0a0a;border:1px solid rgba(224,62,62,.3);color:#e03e3e;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:7px 14px;border-radius:3px;cursor:pointer;}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;background:#c8f000;color:#0d0d0d;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:10px 16px;border-radius:4px;z-index:1000;transform:translateY(60px);opacity:0;transition:all .3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.err{background:#e03e3e;color:#fff;}
+
+/* Gestor section */
+.gestor-card{background:#111;border:1px solid #1e1e1e;border-radius:4px;padding:13px 15px;margin-bottom:8px;}
+.gestor-name{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#c8f000;margin-bottom:10px;}
+.gestor-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.gs{text-align:center;}
+.gs-v{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;color:#fff;}
+.gs-l{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:1px;margin-top:2px;}
+
+/* MRR projection */
+.proj-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1a1a1a;}
+.proj-row:last-child{border-bottom:none;}
+.proj-mo{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#888;min-width:60px;}
+.proj-val{font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;color:#c8f000;}
+.proj-delta{font-size:10px;}
+.proj-delta.up{color:#c8f000;} .proj-delta.dn{color:#e03e3e;} .proj-delta.eq{color:#555;}
+</style>
+</head>
+<body>
+
+<!-- Modal: editar cliente -->
+<div id="m-client" class="overlay">
+  <div class="modal">
+    <div class="mt2" id="m-title">Editar cliente</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="field" style="grid-column:1/-1"><label>Nome</label><input id="c-name"></div>
+      <div class="field"><label>Status</label><select id="c-status"><option value="ativo">Ativo</option><option value="pausado">Pausado</option></select></div>
+      <div class="field"><label>Valor investimento R$</label><input type="number" id="c-valor" min="0"></div>
+      <div class="field"><label>Gestor</label><select id="c-gestor"><option>Lucas Nery</option><option>Pedro Ian</option><option>Leonardo</option><option>Outro</option></select></div>
+      <div class="field"><label>Plataforma</label><select id="c-plat"><option>Meta Ads</option><option>Google Ads</option><option>Ambos</option></select></div>
+      <div class="field"><label>Resultado geral</label><select id="c-res"><option>Excelente</option><option>Bom</option><option>Atenção</option><option>Ruim</option></select></div>
+      <div class="field"><label>Desempenho Meta</label><select id="c-meta"><option value="">—</option><option>Excelente</option><option>Bom</option><option>Pausado</option><option>Ruim</option></select></div>
+      <div class="field"><label>Desempenho Google</label><select id="c-google"><option value="">—</option><option>Excelente</option><option>Bom</option><option>Pausado</option><option>Ruim</option></select></div>
+      <div class="field"><label>Vendas</label><select id="c-vendas"><option value="">—</option><option>Alta</option><option>Bom</option><option>Normal</option><option>Pausado</option><option>Ruim</option></select></div>
+      <div class="field"><label>Criativos</label><select id="c-criat"><option value="">—</option><option>Boa quantidade</option><option>Solicitado</option><option>Precisando</option></select></div>
+      <div class="field"><label>Reunião feita?</label><select id="c-reu"><option>Não Feita</option><option>Feita</option></select></div>
+      <div class="field"><label>Preenche planilha?</label><select id="c-plan"><option value="">—</option><option>Preenche</option><option>Não Preenche</option></select></div>
+      <div class="field"><label>Fim do contrato</label><input type="date" id="c-fim"></div>
+      <div class="field"><label>Início do contrato</label><input type="date" id="c-ini"></div>
+      <div class="field" style="grid-column:1/-1"><label>Observação</label><input id="c-obs"></div>
+    </div>
+    <div class="ma">
+      <button class="btn-d" id="btn-del" style="display:none;margin-right:auto" onclick="deleteClient()">Excluir</button>
+      <button class="btn-c" onclick="closeModal('m-client')">Cancelar</button>
+      <button class="btn-s" onclick="saveClient()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="tr-header">
+  <div>
+    <div class="tr-brand">GRUPO <span>TR</span> — PAINEL OPERACIONAL</div>
+    <div class="tr-sub">Mantenha-se em movimento</div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-date" id="hdr-date"></div>
+    <button class="hdr-btn" onclick="exportData()">Exportar JSON</button>
+    <button class="hdr-btn" onclick="document.getElementById('imp-file').click()">Importar</button>
+    <input type="file" id="imp-file" accept=".json" style="display:none" onchange="importData(this)">
+  </div>
+</div>
+
+<!-- Global period bar -->
+<div class="period-bar-global" id="period-bar-global">
+  <div style="display:flex;align-items:center;gap:6px;">
+    <button class="p-arr" onclick="shiftMes(-1)">&#8249;</button>
+    <div class="p-lbl" id="g-period-label">MAR 2026</div>
+    <button class="p-arr" onclick="shiftMes(1)">&#8250;</button>
+  </div>
+  <button class="p-now" id="g-tag-atual" onclick="setGlobalMes('mar')" style="display:none">MÊS ATUAL</button>
+  <div class="g-tag" id="g-tag">MÊS ATUAL</div>
+  <div style="margin-left:auto;display:flex;gap:4px;">
+    <button class="p-view active" id="gv-mes" onclick="setGlobalView('mes')">Mês</button>
+    <button class="p-view" id="gv-tri" onclick="setGlobalView('trimestre')">Trimestre</button>
+    <button class="p-view" id="gv-ano" onclick="setGlobalView('ano')">Ano</button>
+  </div>
+</div>
+
+<!-- Alert -->
+<div class="alert-bar" id="alert-bar">
+  <div class="alert-dot"></div>
+  <div class="alert-text" id="alert-text"></div>
+  <button class="alert-x" onclick="this.parentElement.classList.add('hidden')">&#10005;</button>
+</div>
+
+<!-- Nav -->
+<div class="nav">
+  <button class="nav-btn active" onclick="goTab('overview',this)">Visão Geral</button>
+  <button class="nav-btn" onclick="goTab('clientes',this)">Clientes</button>
+  <button class="nav-btn" onclick="goTab('health',this)">Health Score</button>
+  <button class="nav-btn" onclick="goTab('gestores',this)">Gestores</button>
+  <button class="nav-btn" onclick="goTab('financeiro',this)">Financeiro</button>
+  <button class="nav-btn" onclick="goTab('renovacoes',this)">Renovações</button>
+</div>
+
+<div class="content">
+
+<!-- ══ VISÃO GERAL ══ -->
+<div id="tab-overview" class="section active">
+  <div class="mg" id="ov-metrics"></div>
+  <div class="two-col">
+    <div class="panel"><div class="ph"><span class="pt">Resultado geral dos clientes</span></div><div class="pb"><div class="cw"><canvas id="ov-resultado-chart"></canvas></div></div></div>
+    <div class="panel"><div class="ph"><span class="pt">Health Score — distribuição</span></div><div class="pb"><div class="cw"><canvas id="ov-health-chart"></canvas></div></div></div>
+  </div>
+  <div class="two-col">
+    <div class="panel"><div class="ph"><span class="pt">Clientes por gestor</span></div><div class="pb"><div class="cw"><canvas id="ov-gestor-chart"></canvas></div></div></div>
+    <div class="panel"><div class="ph"><span class="pt">Plataformas em uso</span></div><div class="pb"><div class="cw"><canvas id="ov-plat-chart"></canvas></div></div></div>
+  </div>
+  <div class="panel"><div class="ph"><span class="pt">Atenção imediata — clientes em risco</span></div><div class="pb" id="ov-risco"></div></div>
+</div>
+
+<!-- ══ CLIENTES ══ -->
+<div id="tab-clientes" class="section">
+  <div class="mg" id="cli-metrics"></div>
+  <div class="panel">
+    <div class="ph">
+      <span class="pt">Lista de clientes</span>
+      <div class="frow">
+        <input class="fsearch" id="cli-search" placeholder="Buscar cliente..." oninput="renderClientes()">
+        <button class="fpill active" id="f-todos" onclick="setFilter('todos')">Todos</button>
+        <button class="fpill" id="f-ativo" onclick="setFilter('ativo')">Ativos</button>
+        <button class="fpill" id="f-pausado" onclick="setFilter('pausado')">Pausados</button>
+        <button class="add-btn" onclick="openAddClient()">+ Novo</button>
+      </div>
+    </div>
+    <div class="pb" id="cli-list"></div>
+  </div>
+</div>
+
+<!-- ══ HEALTH SCORE ══ -->
+<div id="tab-health" class="section">
+  <div class="mg" id="hs-metrics"></div>
+  <div class="panel">
+    <div class="ph">
+      <span class="pt">Ranking de saúde dos clientes</span>
+      <div class="frow">
+        <button class="fpill active" id="hs-all" onclick="setHsFilter('all')">Todos</button>
+        <button class="fpill" id="hs-risk" onclick="setHsFilter('risk')">Em risco (&lt;60)</button>
+        <button class="fpill" id="hs-attn" onclick="setHsFilter('attn')">Atenção (60-79)</button>
+        <button class="fpill" id="hs-good" onclick="setHsFilter('good')">Saudáveis (80+)</button>
+      </div>
+    </div>
+    <div class="pb" id="hs-list"></div>
+  </div>
+</div>
+
+<!-- ══ GESTORES ══ -->
+<div id="tab-gestores" class="section">
+  <div class="mg" id="gest-metrics"></div>
+  <div id="gest-cards"></div>
+  <div class="panel"><div class="ph"><span class="pt">MRR por gestor</span></div><div class="pb"><div class="cw"><canvas id="gest-mrr-chart"></canvas></div></div></div>
+</div>
+
+<!-- ══ FINANCEIRO ══ -->
+<div id="tab-financeiro" class="section">
+  <div class="mg" id="fin-metrics"></div>
+  <!-- Progress bar receita -->
+  <div class="panel">
+    <div class="ph"><span class="pt" id="fin-bar-title">Receita do mês</span></div>
+    <div class="pb">
+      <div id="fin-prog"></div>
+      <div class="cw" style="height:180px;margin-top:12px"><canvas id="fin-bar-chart"></canvas></div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="panel"><div class="ph"><span class="pt">Receita por cliente</span></div><div class="pb" id="fin-clientes-list"></div></div>
+    <div class="panel">
+      <div class="ph"><span class="pt">Despesas detalhadas</span></div>
+      <div class="pb" id="fin-despesas-list"></div>
+    </div>
+  </div>
+  <div class="panel"><div class="ph"><span class="pt">Evolução real + projeção de receita (Jan → Set 2026)</span></div><div class="pb"><div class="cw" style="height:220px"><canvas id="fin-evolucao-chart"></canvas></div></div></div>
+</div>
+
+<!-- ══ RENOVAÇÕES ══ -->
+<div id="tab-renovacoes" class="section">
+  <div class="mg" id="ren-metrics"></div>
+  <div class="two-col">
+    <div class="panel"><div class="ph"><span class="pt">⚡ Encerram em até 2 meses</span></div><div class="pb" id="ren-urgent"></div></div>
+    <div class="panel"><div class="ph"><span class="pt">Encerram em 3–6 meses</span></div><div class="pb" id="ren-medium"></div></div>
+  </div>
+  <div class="panel"><div class="ph"><span class="pt">Sem data de fim cadastrada</span></div><div class="pb" id="ren-nodate"></div></div>
+  <div class="panel"><div class="ph"><span class="pt">Reuniões ainda não feitas</span></div><div class="pb" id="ren-reu"></div></div>
+</div>
+
+</div><!-- content -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+const LIME='#c8f000',RED='#e03e3e',AMBER='#f0a500',BLUE='#4a9eff',PURPLE='#a855f7',TEAL='#1D9E75',GRAY='#333';
+const MONTHS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const NOW = new Date(2025,2,14); // março 2025
+
+// ── Real client data from CSV ─────────────────
+const SEED_CLIENTS = [{"id":1,"name":"AUTOESCOLA 2000","status":"ativo","valor":1000,"meses":1,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-04-15","inicioContrato":"","healthScore":90},{"id":2,"name":"CABBANA INTERIORES","status":"ativo","valor":600,"meses":4,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Ruim","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Precisando","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Não","fimContrato":"2025-07-14","inicioContrato":"","healthScore":40},{"id":3,"name":"CAMILA AMORIM","status":"ativo","valor":500,"meses":0,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Excelente","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Solicitado","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"","inicioContrato":"","healthScore":95},{"id":4,"name":"CAMILO AUTO CENTER","status":"ativo","valor":1500,"meses":4,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Ruim","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Precisando","reuniao":"Não Feita","preenche":"Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-07-16","inicioContrato":"2024-07-16","healthScore":40},{"id":5,"name":"DRA. HELIODORA","status":"ativo","valor":1500,"meses":0,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Solicitado","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-01-16","inicioContrato":"","healthScore":85},{"id":6,"name":"DUDA DAMAS","status":"ativo","valor":800,"meses":7,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Excelente","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Feita","preenche":"Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-10-20","inicioContrato":"","healthScore":100},{"id":7,"name":"ELLEN REIS","status":"ativo","valor":600,"meses":6,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Solicitado","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-09-07","inicioContrato":"","healthScore":85},{"id":8,"name":"EXPLORE MILÃO","status":"ativo","valor":780,"meses":0,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Atenção","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Ruim","criativos":"","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Alta","feedbackEnquete":"Sim","fimContrato":"","inicioContrato":"","healthScore":55},{"id":9,"name":"GREEN FORMATURAS","status":"ativo","valor":600,"meses":6,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Atenção","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Solicitado","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-09-10","inicioContrato":"","healthScore":65},{"id":10,"name":"HELOÍSA SILVA","status":"ativo","valor":500,"meses":7,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Ruim","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Ruim","criativos":"Boa quantidade","reuniao":"Feita","preenche":"Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-10-21","inicioContrato":"","healthScore":45},{"id":11,"name":"KARINA RODRIGUES","status":"ativo","valor":850,"meses":1,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Excelente","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-04-16","inicioContrato":"","healthScore":100},{"id":12,"name":"KÍVIA BRITES","status":"ativo","valor":600,"meses":2,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Ruim","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Feita","preenche":"Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-05-11","inicioContrato":"","healthScore":60},{"id":13,"name":"LUANA FERREIRA","status":"ativo","valor":6000,"meses":0,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Precisando","reuniao":"Não Feita","preenche":"","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-03-04","inicioContrato":"","healthScore":80},{"id":14,"name":"MARIANA BICCA","status":"ativo","valor":900,"meses":4,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Ruim","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Feita","preenche":"Preenche","prioridade":"Alta","feedbackEnquete":"Sim","fimContrato":"2025-07-15","inicioContrato":"","healthScore":80},{"id":15,"name":"METAMORFOSE","status":"pausado","valor":600,"meses":5,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Ambos","resultado":"Ruim","desempenhoMeta":"Bom","desempenhoGoogle":"Bom","vendas":"Bom","criativos":"Precisando","reuniao":"Feita","preenche":"Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-08-11","inicioContrato":"2024-05-30","healthScore":50},{"id":16,"name":"MILENA CERQUEIRA","status":"ativo","valor":100,"meses":2,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Google Ads","resultado":"Atenção","desempenhoMeta":"","desempenhoGoogle":"Bom","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-05-27","inicioContrato":"","healthScore":70},{"id":17,"name":"NICOLLI PHOTO","status":"ativo","valor":780,"meses":7,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-10-18","inicioContrato":"","healthScore":90},{"id":18,"name":"PIZZARIA PAPA LEONE","status":"ativo","valor":4500,"meses":6,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Ambos","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"Bom","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-09-03","inicioContrato":"","healthScore":90},{"id":19,"name":"RAYSSA RESENDE","status":"ativo","valor":900,"meses":4,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-07-01","inicioContrato":"","healthScore":90},{"id":20,"name":"RENATA PINHEIRO","status":"ativo","valor":700,"meses":0,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"","inicioContrato":"","healthScore":90},{"id":21,"name":"SARA ANITA","status":"ativo","valor":700,"meses":5,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-08-01","inicioContrato":"","healthScore":90},{"id":22,"name":"ARMAZÉM DA DECORAÇÃO","status":"pausado","valor":0,"meses":4,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-07-16","inicioContrato":"2024-07-16","healthScore":100},{"id":23,"name":"NB ADVOCACIA","status":"ativo","valor":300,"meses":8,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"","criativos":"Precisando","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-10-28","inicioContrato":"","healthScore":80},{"id":24,"name":"ELIANE BRAGANTE","status":"ativo","valor":750,"meses":8,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"","criativos":"Solicitado","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-10-28","inicioContrato":"","healthScore":85},{"id":25,"name":"FIBRATEC","status":"ativo","valor":4000,"meses":7,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Google Ads","resultado":"Bom","desempenhoMeta":"","desempenhoGoogle":"Bom","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Normal","feedbackEnquete":"Sim","fimContrato":"2025-10-17","inicioContrato":"","healthScore":90},{"id":26,"name":"MEL FOTOGRAFIAS","status":"ativo","valor":600,"meses":8,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Solicitado","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-10-28","inicioContrato":"","healthScore":85},{"id":27,"name":"MAGALEE","status":"pausado","valor":0,"meses":1,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-04-27","inicioContrato":"","healthScore":80},{"id":28,"name":"SABINE FONTANA","status":"ativo","valor":600,"meses":3,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Ruim","desempenhoGoogle":"","vendas":"Pausado","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-06-13","inicioContrato":"2024-06-01","healthScore":60},{"id":29,"name":"INSP CREATIVE","status":"ativo","valor":600,"meses":7,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Ruim","desempenhoGoogle":"","vendas":"Pausado","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-10-16","inicioContrato":"","healthScore":60},{"id":30,"name":"ANDREA ROQUE","status":"ativo","valor":600,"meses":6,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Pausado","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-09-03","inicioContrato":"","healthScore":80},{"id":31,"name":"AYLA DRESCH","status":"ativo","valor":600,"meses":7,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Pausado","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"2025-10-22","inicioContrato":"","healthScore":80},{"id":32,"name":"LETICIA KURTZ","status":"ativo","valor":600,"meses":0,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Ruim","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"Sim","fimContrato":"","inicioContrato":"","healthScore":80},{"id":33,"name":"AZULEJÃO","status":"pausado","valor":600,"meses":7,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"Pausado","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"Não","fimContrato":"2025-10-19","inicioContrato":"","healthScore":70},{"id":34,"name":"MATHEUS ESTEVÃO","status":"pausado","valor":600,"meses":7,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"Pausado","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"Não","fimContrato":"2025-10-15","inicioContrato":"","healthScore":70},{"id":35,"name":"ROBSON OLIVEIRA","status":"ativo","valor":1000,"meses":0,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Não","fimContrato":"","inicioContrato":"","healthScore":90},{"id":36,"name":"ALICIA PARIS","status":"ativo","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Não","fimContrato":"","inicioContrato":"","healthScore":90},{"id":37,"name":"ISADORA STEFANI","status":"ativo","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"Não","fimContrato":"","inicioContrato":"","healthScore":90},{"id":38,"name":"GABRIELLE BERLITZ","status":"ativo","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Ruim","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":80},{"id":39,"name":"ANDRÉ FULL DATAIL","status":"pausado","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":80},{"id":40,"name":"DIANA","status":"ativo","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":90},{"id":41,"name":"ANA ANZOLIN","status":"ativo","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Bom","desempenhoGoogle":"","vendas":"Bom","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"Não Preenche","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":90},{"id":42,"name":"JOSÉ PRESTES","status":"pausado","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":80},{"id":43,"name":"FILIPE TRANSFER","status":"ativo","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Lucas Nery","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"","desempenhoGoogle":"","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":90},{"id":44,"name":"KAMILLA","status":"pausado","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":80},{"id":45,"name":"ANA KAROLINE (TIA)","status":"pausado","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Leonardo","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":80},{"id":46,"name":"CAMILA LOJA DALIS","status":"pausado","valor":900,"meses":0,"obs":"","motivo":"","gestor":"Pedro Ian","plataforma":"Meta Ads","resultado":"Bom","desempenhoMeta":"Pausado","desempenhoGoogle":"","vendas":"","criativos":"Boa quantidade","reuniao":"Não Feita","preenche":"","prioridade":"Baixa","feedbackEnquete":"","fimContrato":"","inicioContrato":"","healthScore":80}];
+
+// ── State ──────────────────────────────────────
+let clients = JSON.parse(localStorage.getItem('tr_v4_clients') || 'null') || SEED_CLIENTS.map(c=>({...c}));
+let nextId = Math.max(...clients.map(c=>c.id)) + 1;
+let cliFilter = 'todos';
+let hsFilter = 'all';
+let editId = null;
+let charts = {};
+
+function save() { localStorage.setItem('tr_v4_clients', JSON.stringify(clients)); }
+function fmt(n){ return 'R$ ' + Math.round(n).toLocaleString('pt-BR'); }
+function fmtk(n){ return n>=1000 ? 'R$'+Math.round(n/1000)+'k' : fmt(n); }
+function hsColor(s){ return s>=80?LIME:s>=60?AMBER:RED; }
+function hsLabel(s){ return s>=80?'Saudável':s>=60?'Atenção':'Em risco'; }
+function showToast(m,e=false){ const t=document.getElementById('toast');t.textContent=m;t.className='toast'+(e?' err':'')+' show';setTimeout(()=>t.classList.remove('show'),2400); }
+
+function recalcHealth(c){
+  let s=100;
+  if(c.resultado==='Ruim')s-=40; else if(c.resultado==='Atenção')s-=20; else if(c.resultado==='Excelente')s+=10;
+  if(c.desempenhoMeta==='Ruim')s-=20; else if(c.desempenhoMeta==='Pausado')s-=10;
+  if(c.vendas==='Ruim')s-=15; else if(c.vendas==='Pausado')s-=10;
+  if(c.reuniao==='Não Feita')s-=10;
+  if(c.criativos==='Precisando')s-=10; else if(c.criativos==='Solicitado')s-=5;
+  c.healthScore = Math.max(0,Math.min(100,s));
+}
+
+// ── Modal ──────────────────────────────────────
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function openAddClient(){
+  editId=null;
+  document.getElementById('m-title').textContent='Novo cliente';
+  document.getElementById('btn-del').style.display='none';
+  ['c-name','c-obs','c-fim','c-ini'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('c-status').value='ativo';
+  document.getElementById('c-valor').value='';
+  document.getElementById('c-gestor').value='Lucas Nery';
+  document.getElementById('c-plat').value='Meta Ads';
+  document.getElementById('c-res').value='Bom';
+  document.getElementById('c-meta').value='Bom';
+  document.getElementById('c-google').value='';
+  document.getElementById('c-vendas').value='Bom';
+  document.getElementById('c-criat').value='Boa quantidade';
+  document.getElementById('c-reu').value='Não Feita';
+  document.getElementById('c-plan').value='';
+  document.getElementById('m-client').classList.add('open');
+}
+function editClient(id){
+  const c=clients.find(x=>x.id===id); if(!c)return;
+  editId=id;
+  document.getElementById('m-title').textContent='Editar — '+c.name;
+  document.getElementById('btn-del').style.display='block';
+  document.getElementById('c-name').value=c.name;
+  document.getElementById('c-status').value=c.status;
+  document.getElementById('c-valor').value=c.valor;
+  document.getElementById('c-gestor').value=c.gestor||'Lucas Nery';
+  document.getElementById('c-plat').value=c.plataforma||'Meta Ads';
+  document.getElementById('c-res').value=c.resultado||'Bom';
+  document.getElementById('c-meta').value=c.desempenhoMeta||'';
+  document.getElementById('c-google').value=c.desempenhoGoogle||'';
+  document.getElementById('c-vendas').value=c.vendas||'';
+  document.getElementById('c-criat').value=c.criativos||'';
+  document.getElementById('c-reu').value=c.reuniao||'Não Feita';
+  document.getElementById('c-plan').value=c.preenche||'';
+  document.getElementById('c-fim').value=c.fimContrato||'';
+  document.getElementById('c-ini').value=c.inicioContrato||'';
+  document.getElementById('c-obs').value=c.obs||'';
+  document.getElementById('m-client').classList.add('open');
+}
+function saveClient(){
+  const name=document.getElementById('c-name').value.trim();
+  if(!name){alert('Informe o nome.');return;}
+  const fim=document.getElementById('c-fim').value;
+  let meses=0;
+  if(fim){ const d=new Date(fim); const diff=(d-NOW)/1000/60/60/24; meses=Math.max(0,Math.round(diff/30)); }
+  const obj={
+    id:editId||nextId++, name,
+    status:document.getElementById('c-status').value,
+    valor:parseFloat(document.getElementById('c-valor').value)||0,
+    meses, obs:document.getElementById('c-obs').value,
+    motivo:'', gestor:document.getElementById('c-gestor').value,
+    plataforma:document.getElementById('c-plat').value,
+    resultado:document.getElementById('c-res').value,
+    desempenhoMeta:document.getElementById('c-meta').value,
+    desempenhoGoogle:document.getElementById('c-google').value,
+    vendas:document.getElementById('c-vendas').value,
+    criativos:document.getElementById('c-criat').value,
+    reuniao:document.getElementById('c-reu').value,
+    preenche:document.getElementById('c-plan').value,
+    fimContrato:fim, inicioContrato:document.getElementById('c-ini').value,
+    feedbackEnquete:'', prioridade:'', healthScore:0
+  };
+  recalcHealth(obj);
+  if(editId){ const i=clients.findIndex(x=>x.id===editId); if(i>=0)clients[i]=obj; }
+  else clients.push(obj);
+  save(); closeModal('m-client'); render(); showToast('Cliente salvo!');
+}
+function deleteClient(){
+  if(!editId||!confirm('Excluir?'))return;
+  clients=clients.filter(x=>x.id!==editId);
+  save(); closeModal('m-client'); render(); showToast('Removido.');
+}
+
+// ── Filters ────────────────────────────────────
+function setFilter(f){ cliFilter=f; ['todos','ativo','pausado'].forEach(x=>{const el=document.getElementById('f-'+x);if(el)el.classList.toggle('active',x===f);}); renderClientes(); }
+function setHsFilter(f){ hsFilter=f; ['all','risk','attn','good'].forEach(x=>{const el=document.getElementById('hs-'+x);if(el)el.classList.toggle('active',x===f);}); renderHealth(); }
+
+// ── Export/Import ──────────────────────────────
+function exportData(){ const b=new Blob([JSON.stringify(clients,null,2)],{type:'application/json'}); const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='grupo_tr_clientes_'+new Date().toISOString().slice(0,10)+'.json';a.click(); showToast('Exportado!'); }
+function importData(input){ const f=input.files[0];if(!f)return; const r=new FileReader();r.onload=e=>{try{const d=JSON.parse(e.target.result);if(!Array.isArray(d))throw new Error();if(!confirm('Importar e substituir dados atuais?'))return;clients=d;save();render();showToast('Importado!');}catch{showToast('Arquivo inválido.',true);}};r.readAsText(f);input.value=''; }
+
+// ── Chart helpers ──────────────────────────────
+const tip={backgroundColor:'#1e1e1e',titleColor:LIME,bodyColor:'#fff',borderColor:'#2a2a2a',borderWidth:1};
+const scY={ticks:{color:'#444'},grid:{color:'#1a1a1a'},border:{color:'#222'}};
+const scX={ticks:{color:'#444',autoSkip:false,maxRotation:0},grid:{display:false},border:{color:'#222'}};
+function killC(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+function mkC(id,cfg){const ctx=document.getElementById(id);if(!ctx)return;killC(id);charts[id]=new Chart(ctx,cfg);}
+
+// ── Client row HTML ────────────────────────────
+function clientRowFull(c){
+  const hs=c.healthScore||0;
+  const hc=hsColor(hs);
+  const resColor={Excelente:LIME,Bom:TEAL,Atenção:AMBER,Ruim:RED}[c.resultado]||GRAY;
+  return `<div class="ci">
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="cn">${c.name}</span>
+        <span style="font-size:9px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:1px 7px;border-radius:2px;background:rgba(255,255,255,.04);color:#555;">${c.gestor||'—'}</span>
+        <span style="font-size:9px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${resColor};">${c.resultado||'—'}</span>
+      </div>
+      <div class="cm">${fmt(c.valor)}/mês · ${c.plataforma||'—'}${c.fimContrato?' · contrato até '+c.fimContrato.split('-').reverse().join('/'):''}
+        <span style="margin-left:6px;font-family:'Barlow Condensed',sans-serif;font-size:10px;color:${hc};">HS ${hs}</span>
+      </div>
+    </div>
+    <div class="cr">
+      <span class="badge ${c.status==='ativo'?'b-a':'b-p'}">${c.status.toUpperCase()}</span>
+      <button class="ib" onclick="editClient(${c.id})">editar</button>
+    </div>
+  </div>`;
+}
+
+// ── Render functions ───────────────────────────
+function renderOverview(){
+  const p = getPeriod(globalMes);
+  const ativos=clients.filter(x=>x.status==='ativo');
+  const pausados=clients.filter(x=>x.status==='pausado');
+  const risco=clients.filter(x=>x.healthScore<60);
+  const urgente=clients.filter(x=>x.meses>0&&x.meses<=2);
+  const avgHs=Math.round(clients.reduce((s,c)=>s+c.healthScore,0)/clients.length);
+  const prevP = ALL_PERIODS[ALL_PERIODS.indexOf(p)-1];
+
+  let receita, despesas, lucro, deltaRec, deltaLuc, ativoCount, encerrando=[];
+  if(p.type==='future'){
+    const proj = projMonth(p.yr, p.mo);
+    receita = proj.total; encerrando = proj.encerrando;
+    despesas = FIN_DATA.mar.despesas_total;
+    lucro = receita - despesas; ativoCount = proj.ativos.length;
+    const prev2 = prevP ? projMonth(prevP.yr, prevP.mo) : null;
+    if(prev2){ deltaRec = receita - prev2.total; deltaLuc = lucro - (prev2.total - despesas); }
+  } else {
+    const fd = FIN_DATA[globalMes]; const prevFd = prevP ? FIN_DATA[prevP.key] : null;
+    receita = fd?fd.receita_total:0; despesas = fd?fd.despesas_total:0;
+    lucro = receita - despesas; ativoCount = fd?fd.clientes.length:0;
+    if(fd&&prevFd){ deltaRec = receita-prevFd.receita_total; deltaLuc = lucro-(prevFd.receita_total-prevFd.despesas_total); }
+  }
+  const margem = receita>0?Math.round(lucro/receita*100):0;
+  document.getElementById('hdr-date').textContent=NOW.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
+  updatePeriodBar();
+
+  document.getElementById('ov-metrics').innerHTML=`
+    <div class="mc lime"><div class="mc-l">Receita ${p.type==='future'?'projetada':'realizada'}</div><div class="mc-v lime" style="font-size:20px">${fmt(receita)}</div>${deltaRec!=null?`<div class="mc-s" style="color:${deltaRec>=0?LIME:RED}">${deltaRec>=0?'▲':'▼'} ${fmt(Math.abs(deltaRec))} vs mês ant.</div>`:''}${p.type==='future'?`<div class="mc-s" style="color:#4a9eff">Baseado em contratos</div>`:''}</div>
+    <div class="mc danger"><div class="mc-l">Despesas ${p.type==='future'?'estimadas':'realizadas'}</div><div class="mc-v danger" style="font-size:20px">${fmt(despesas)}</div></div>
+    <div class="mc ${lucro>=0?'lime':'danger'}"><div class="mc-l">Lucro ${p.type==='future'?'estimado':'real'}</div><div class="mc-v ${lucro>=0?'lime':'danger'}" style="font-size:20px">${fmt(lucro)}</div>${deltaLuc!=null?`<div class="mc-s" style="color:${deltaLuc>=0?LIME:RED}">${deltaLuc>=0?'▲':'▼'} ${fmt(Math.abs(deltaLuc))} vs mês ant.</div>`:''}</div>
+    <div class="mc info"><div class="mc-l">Margem</div><div class="mc-v info">${margem}%</div></div>
+    <div class="mc lime"><div class="mc-l">Clientes ${p.type==='future'?'(contratos)':'pagantes'}</div><div class="mc-v lime">${ativoCount}</div></div>
+    <div class="mc ${avgHs>=80?'lime':avgHs>=60?'warn':'danger'}"><div class="mc-l">Health Score médio</div><div class="mc-v ${avgHs>=80?'lime':avgHs>=60?'warn':'danger'}">${avgHs}</div></div>
+    <div class="mc warn"><div class="mc-l">Pausados</div><div class="mc-v warn">${pausados.length}</div></div>
+    <div class="mc danger"><div class="mc-l">Em risco (HS&lt;60)</div><div class="mc-v danger">${risco.length}</div></div>
+    ${p.type==='future'&&encerrando.length?`<div class="mc danger"><div class="mc-l">Encerram neste mês</div><div class="mc-v danger">${encerrando.length}</div><div class="mc-s" style="font-size:9px;">${encerrando.slice(0,3).map(c=>c.nome).join(', ')}${encerrando.length>3?'...':''}</div></div>`:`<div class="mc warn"><div class="mc-l">Renovar ≤2 meses</div><div class="mc-v warn">${urgente.length}</div></div>`}
+  `;
+
+  // Alert banner
+  if(p.type==='future'&&encerrando.length>0){
+    document.getElementById('alert-bar').classList.remove('hidden');
+    document.getElementById('alert-text').textContent=`PROJEÇÃO ${p.label}: ${encerrando.length} contrato(s) encerram — ${encerrando.map(c=>c.nome).join(', ')} — receita cai ${fmt(encerrando.reduce((s,c)=>s+c.valor,0))}/mês`;
+  } else if(urgente.length>0&&p.type!=='future'){
+    document.getElementById('alert-bar').classList.remove('hidden');
+    document.getElementById('alert-text').textContent=`${urgente.length} contrato(s) encerrando em até 2 meses: ${urgente.map(c=>c.name).join(', ')} — entre em contato para renovar!`;
+  } else document.getElementById('alert-bar').classList.add('hidden');
+
+  const resCounts={Excelente:0,Bom:0,'Atenção':0,Ruim:0};
+  clients.forEach(c=>{if(resCounts[c.resultado]!==undefined)resCounts[c.resultado]++;});
+  mkC('ov-resultado-chart',{type:'doughnut',data:{labels:Object.keys(resCounts),datasets:[{data:Object.values(resCounts),backgroundColor:[LIME,TEAL,AMBER,RED],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#555',font:{size:10},padding:8,usePointStyle:true,pointStyleWidth:7}},tooltip:{...tip}}}});
+  const hd={Saudável:clients.filter(x=>x.healthScore>=80).length,'Atenção':clients.filter(x=>x.healthScore>=60&&x.healthScore<80).length,'Em risco':clients.filter(x=>x.healthScore<60).length};
+  mkC('ov-health-chart',{type:'doughnut',data:{labels:Object.keys(hd),datasets:[{data:Object.values(hd),backgroundColor:[LIME,AMBER,RED],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#555',font:{size:10},padding:8,usePointStyle:true,pointStyleWidth:7}},tooltip:{...tip}}}});
+  const gestores=['Lucas Nery','Pedro Ian','Leonardo'];
+  mkC('ov-gestor-chart',{type:'bar',data:{labels:gestores,datasets:[{data:gestores.map(g=>clients.filter(x=>x.gestor===g).length),backgroundColor:[LIME,BLUE,PURPLE],borderRadius:3,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip}},scales:{y:{...scY,ticks:{color:'#444',stepSize:1}},x:{...scX}}}});
+  const platC={};clients.forEach(c=>{const pp=c.plataforma||'Outro';platC[pp]=(platC[pp]||0)+1;});
+  mkC('ov-plat-chart',{type:'doughnut',data:{labels:Object.keys(platC),datasets:[{data:Object.values(platC),backgroundColor:[LIME,BLUE,PURPLE,AMBER],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#555',font:{size:10},padding:8,usePointStyle:true,pointStyleWidth:7}},tooltip:{...tip}}}});
+  const riscoClients=clients.filter(x=>x.healthScore<60||x.resultado==='Ruim'||x.resultado==='Atenção').sort((a,b)=>a.healthScore-b.healthScore);
+  document.getElementById('ov-risco').innerHTML=riscoClients.length?riscoClients.map(c=>`
+    <div class="ci"><div><div class="cn">${c.name}</div><div class="cm">${c.gestor} · ${c.resultado} · HS ${c.healthScore}</div></div>
+    <div class="cr"><div style="text-align:right"><div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;color:${hsColor(c.healthScore)};">${hsLabel(c.healthScore)}</div><div class="hs-bar" style="width:80px;background:#1a1a1a;"><div style="width:${c.healthScore}%;background:${hsColor(c.healthScore)};height:6px;border-radius:3px;"></div></div></div>
+    <button class="ib" onclick="editClient(${c.id})">editar</button></div></div>`).join(''):`<div class="empty">Nenhum cliente em situação de risco.</div>`;
+}
+
+function renderClientes(){
+  const ativos=clients.filter(x=>x.status==='ativo').length;
+  const pausados=clients.filter(x=>x.status==='pausado').length;
+  const fd=FIN_DATA[globalMes];
+  document.getElementById('cli-metrics').innerHTML=`
+    <div class="mc lime"><div class="mc-l">Ativos</div><div class="mc-v lime">${ativos}</div></div>
+    <div class="mc warn"><div class="mc-l">Pausados</div><div class="mc-v warn">${pausados}</div></div>
+    <div class="mc lime"><div class="mc-l">Receita ${fd?fd.label.split(' ')[0]:''}</div><div class="mc-v lime" style="font-size:18px">${fd?fmt(fd.receita_total):'—'}</div></div>
+    <div class="mc"><div class="mc-l">Clientes pagantes</div><div class="mc-v">${fd?fd.clientes.length:0}</div></div>
+  `;
+  const q=(document.getElementById('cli-search')||{}).value?.toLowerCase()||'';
+  let list=clients.filter(c=>{
+    const matchStatus=cliFilter==='todos'||c.status===cliFilter;
+    const matchQ=!q||c.name.toLowerCase().includes(q)||(c.gestor||'').toLowerCase().includes(q);
+    return matchStatus&&matchQ;
+  }).sort((a,b)=>b.valor-a.valor);
+  document.getElementById('cli-list').innerHTML=list.length?list.map(clientRowFull).join(''):`<div class="empty">Nenhum cliente encontrado.</div>`;
+}
+
+function renderHealth(){
+  const sorted=clients.filter(c=>{
+    if(hsFilter==='risk')return c.healthScore<60;
+    if(hsFilter==='attn')return c.healthScore>=60&&c.healthScore<80;
+    if(hsFilter==='good')return c.healthScore>=80;
+    return true;
+  }).sort((a,b)=>a.healthScore-b.healthScore);
+  const avgHs=Math.round(clients.reduce((s,c)=>s+c.healthScore,0)/clients.length);
+  const emRisco=clients.filter(x=>x.healthScore<60).length;
+  const atencao=clients.filter(x=>x.healthScore>=60&&x.healthScore<80).length;
+  const saudaveis=clients.filter(x=>x.healthScore>=80).length;
+  document.getElementById('hs-metrics').innerHTML=`
+    <div class="mc lime"><div class="mc-l">HS médio</div><div class="mc-v lime">${avgHs}</div></div>
+    <div class="mc lime"><div class="mc-l">Saudáveis (80+)</div><div class="mc-v lime">${saudaveis}</div></div>
+    <div class="mc warn"><div class="mc-l">Atenção (60-79)</div><div class="mc-v warn">${atencao}</div></div>
+    <div class="mc danger"><div class="mc-l">Em risco (&lt;60)</div><div class="mc-v danger">${emRisco}</div></div>
+  `;
+  document.getElementById('hs-list').innerHTML=sorted.map(c=>`
+    <div class="ci">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <span class="cn">${c.name}</span>
+          <span style="font-size:9px;color:#555;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase;">${c.gestor}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="flex:1;max-width:200px;background:#1a1a1a;border-radius:3px;height:5px;">
+            <div style="width:${c.healthScore}%;background:${hsColor(c.healthScore)};height:5px;border-radius:3px;transition:width .4s;"></div>
+          </div>
+          <span style="font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:800;color:${hsColor(c.healthScore)};">${c.healthScore} — ${hsLabel(c.healthScore)}</span>
+        </div>
+        <div class="cm" style="margin-top:3px;">
+          Resultado: ${c.resultado||'—'} · Meta Ads: ${c.desempenhoMeta||'—'} · Reunião: ${c.reuniao||'—'} · Criativos: ${c.criativos||'—'}
+        </div>
+      </div>
+      <button class="ib" style="margin-left:10px" onclick="editClient(${c.id})">editar</button>
+    </div>`).join('')||`<div class="empty">Nenhum cliente neste filtro.</div>`;
+}
+
+function renderGestores(){
+  const gs=['Lucas Nery','Pedro Ian','Leonardo'];
+  document.getElementById('gest-metrics').innerHTML=gs.map(g=>{
+    const gClients=clients.filter(x=>x.gestor===g);
+    const ativos=gClients.filter(x=>x.status==='ativo').length;
+    const mrr=gClients.filter(x=>x.status==='ativo').reduce((s,c)=>s+c.valor,0);
+    const avgHs=gClients.length?Math.round(gClients.reduce((s,c)=>s+c.healthScore,0)/gClients.length):0;
+    return `<div class="mc ${avgHs>=80?'lime':avgHs>=60?'warn':'danger'}"><div class="mc-l">${g}</div><div class="mc-v" style="font-size:16px;color:#fff;">${ativos} ativos</div><div class="mc-s">${fmt(mrr)}/mês · HS ${avgHs}</div></div>`;
+  }).join('');
+
+  document.getElementById('gest-cards').innerHTML=gs.map(g=>{
+    const gc=clients.filter(x=>x.gestor===g);
+    const ativos=gc.filter(x=>x.status==='ativo');
+    const mrr=ativos.reduce((s,c)=>s+c.valor,0);
+    const avgHs=gc.length?Math.round(gc.reduce((s,c)=>s+c.healthScore,0)/gc.length):0;
+    const ruim=gc.filter(x=>x.resultado==='Ruim'||x.resultado==='Atenção').length;
+    const semReu=ativos.filter(x=>x.reuniao==='Não Feita').length;
+    return `<div class="gestor-card">
+      <div class="gestor-name">${g}</div>
+      <div class="gestor-stats">
+        <div class="gs"><div class="gs-v" style="color:#c8f000;">${ativos.length}</div><div class="gs-l">Ativos</div></div>
+        <div class="gs"><div class="gs-v" style="color:#c8f000;font-size:16px;">${fmt(mrr)}</div><div class="gs-l">MRR/mês</div></div>
+        <div class="gs"><div class="gs-v" style="color:${avgHs>=80?LIME:avgHs>=60?AMBER:RED};">${avgHs}</div><div class="gs-l">HS médio</div></div>
+        <div class="gs"><div class="gs-v" style="color:${ruim>0?AMBER:'#555'};">${ruim}</div><div class="gs-l">Risco/Atenção</div></div>
+      </div>
+      <div style="margin-top:12px;">${ativos.sort((a,b)=>a.healthScore-b.healthScore).slice(0,4).map(c=>`
+        <div class="ci" style="padding:6px 0;">
+          <div><div style="font-size:12px;color:#ddd;">${c.name}</div><div class="cm">${fmt(c.valor)}/mês · HS ${c.healthScore}</div></div>
+          <div style="color:${hsColor(c.healthScore)};font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;">${hsLabel(c.healthScore)}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  // MRR por gestor chart
+  const gMrr=gs.map(g=>clients.filter(x=>x.gestor===g&&x.status==='ativo').reduce((s,c)=>s+c.valor,0));
+  mkC('gest-mrr-chart',{type:'bar',data:{labels:gs,datasets:[{data:gMrr,backgroundColor:[LIME,BLUE,PURPLE],borderRadius:3,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>'R$ '+Math.round(c.raw).toLocaleString('pt-BR')}}},scales:{y:{...scY,ticks:{color:'#444',callback:v=>'R$'+Math.round(v/1000)+'k'}},x:{...scX}}}});
+}
+
+// ── Real financial data from TR spreadsheets ──
+const FIN_DATA = {
+  jan: {
+    label: 'Janeiro 2026',
+    receita_total: 45150,
+    despesas_total: 41275,
+    despesas_cpf: 12000,
+    despesas_cnpj: 29275,
+    despesas_carro: 5054,
+    lucro_planilha: 3875,
+    clientes: [
+      {nome:'NICOLLI & EXPLORE MILÃO', valor:1500}, {nome:'AUTOCENTER', valor:1200},
+      {nome:'JULIANA SEGATT', valor:1200}, {nome:'AUTO ESCOLA 2000', valor:1300},
+      {nome:'HELIODORA - DENTISTA', valor:950}, {nome:'DUDA DAMAS', valor:900},
+      {nome:'KIVIA BRITES', valor:1200}, {nome:'CAMILA AMORIM', valor:1150},
+      {nome:'METAMORFOSE', valor:900}, {nome:'ELLEN REIS', valor:800},
+      {nome:'CASSIANO', valor:1200}, {nome:'MILENA CERQUEIRA', valor:1500},
+      {nome:'KARINA', valor:1200}, {nome:'RAYSSA', valor:1200},
+      {nome:'COMETA DEFESAS', valor:700}, {nome:'HELOISA DA SILVA', valor:1300},
+      {nome:'LUANA FERREIRA', valor:1750}, {nome:'MARIANA BICCA', valor:1200},
+      {nome:'ACADEMIA', valor:400}, {nome:'DANI FREITAS', valor:750},
+      {nome:'RENATA PINHEIRO', valor:1200}, {nome:'MARILIA TENÓRIO', valor:1200},
+      {nome:'SARA ANITA', valor:1200}, {nome:'POP MOVE', valor:2500},
+      {nome:'ARMAZÉM', valor:3500}, {nome:'ANDY ADV', valor:800},
+      {nome:'ELI FOTOGRAFA', valor:1200}, {nome:'GLAUCY', valor:1200},
+      {nome:'FIBRATEC', valor:1200}, {nome:'GISELE', valor:1200},
+      {nome:'MARIA JULIA', valor:750}, {nome:'MEL FOTOGRAFIAS', valor:500},
+      {nome:'MAGALEE', valor:1100}, {nome:'CLOSER', valor:1000},
+      {nome:'AYLA', valor:1200}, {nome:'ANDREA', valor:2800},
+      {nome:'LETICIA', valor:1500},
+    ],
+    despesas_det: [
+      {desc:'Pró-labore + DL (CPF)', valor:12000, cat:'equipe'},
+      {desc:'Lucas — Gestor', valor:5700, cat:'equipe'},
+      {desc:'Pedro Ian — Gestor', valor:4200, cat:'equipe'},
+      {desc:'Leonardo Jesus', valor:5500, cat:'equipe'},
+      {desc:'Lucas Nery', valor:2500, cat:'equipe'},
+      {desc:'Matheus — SDR', valor:1200, cat:'equipe'},
+      {desc:'João Vitor (Armazém)', valor:1750, cat:'equipe'},
+      {desc:'João Vitor (Pop Move)', valor:1250, cat:'equipe'},
+      {desc:'Escritório', valor:1800, cat:'fixo'},
+      {desc:'Contabilidade + DARF', valor:397, cat:'fixo'},
+      {desc:'Imposto', valor:2619, cat:'fixo'},
+      {desc:'Internet', valor:140, cat:'fixo'},
+      {desc:'Subido Pro', valor:1666, cat:'ferramenta'},
+      {desc:'Click Up', valor:350, cat:'ferramenta'},
+      {desc:'Reportei', valor:105, cat:'ferramenta'},
+      {desc:'Metrifiquei', valor:98, cat:'ferramenta'},
+      {desc:'Financiamento carro', valor:1918, cat:'carro'},
+      {desc:'Parcelas antecipadas', valor:2550, cat:'carro'},
+      {desc:'Seguro carro', valor:306, cat:'carro'},
+      {desc:'Gasolina', valor:280, cat:'carro'},
+    ]
+  },
+  fev: {
+    label: 'Fevereiro 2026',
+    receita_total: 53285,
+    despesas_total: 41618,
+    despesas_cpf: 12000,
+    despesas_cnpj: 29618,
+    despesas_carro: 5054,
+    lucro_planilha: 11667,
+    clientes: [
+      {nome:'NICOLLI & EXPLORE MILÃO', valor:200}, {nome:'AUTOCENTER', valor:1200},
+      {nome:'JULIANA SEGATT', valor:1200}, {nome:'AUTO ESCOLA 2000', valor:1300},
+      {nome:'HELIODORA - DENTISTA', valor:750}, {nome:'DUDA DAMAS', valor:900},
+      {nome:'KIVIA BRITES', valor:1200}, {nome:'CAMILA AMORIM', valor:1150},
+      {nome:'METAMORFOSE', valor:900}, {nome:'ELLEN REIS', valor:800},
+      {nome:'CASSIANO', valor:600}, {nome:'MILENA CERQUEIRA', valor:1500},
+      {nome:'KARINA', valor:1200}, {nome:'RAYSSA', valor:600},
+      {nome:'COMETA DEFESAS', valor:700}, {nome:'HELOISA DA SILVA', valor:1300},
+      {nome:'LUANA FERREIRA', valor:3500}, {nome:'MARIANA BICCA', valor:1200},
+      {nome:'ACADEMIA', valor:400}, {nome:'RENATA PINHEIRO', valor:1200},
+      {nome:'SARA ANITA', valor:1200}, {nome:'POP MOVE', valor:2250},
+      {nome:'ARMAZÉM', valor:3500}, {nome:'ANDY ADV', valor:800},
+      {nome:'ELI FOTOGRAFA', valor:1200}, {nome:'GLAUCY', valor:1200},
+      {nome:'FIBRATEC', valor:1200}, {nome:'GISELE', valor:1200},
+      {nome:'MEL FOTOGRAFIAS', valor:500}, {nome:'MAGALEE', valor:1100},
+      {nome:'CLOSER', valor:1000}, {nome:'AYLA', valor:1300},
+      {nome:'ANDREA', valor:2500}, {nome:'LETICIA', valor:1200},
+      {nome:'MATHEUS ESTEVÃO', valor:1500}, {nome:'ALICIA PARIS', valor:1200},
+      {nome:'ROBSON', valor:4630}, {nome:'AZULEJÃO', valor:2500},
+      {nome:'PAPALEONE', valor:9755}, {nome:'ISADORA STEFANNI', valor:1500},
+      {nome:'GABI FOTOGRAFA', valor:1500}, {nome:'ANDRÉ', valor:1000},
+      {nome:'DIANA', valor:1500}, {nome:'CABBANA', valor:800},
+      {nome:'ANA ANZOLIN', valor:1200},
+    ],
+    despesas_det: [
+      {desc:'Pró-labore + DL (CPF)', valor:12000, cat:'equipe'},
+      {desc:'Lucas — Gestor', valor:4000, cat:'equipe'},
+      {desc:'Pedro Ian — Gestor', valor:4200, cat:'equipe'},
+      {desc:'Leonardo Jesus', valor:3250, cat:'equipe'},
+      {desc:'Lucas Nery', valor:2500, cat:'equipe'},
+      {desc:'Matheus — SDR', valor:2000, cat:'equipe'},
+      {desc:'João Vitor (Armazém)', valor:1750, cat:'equipe'},
+      {desc:'João Vitor (Pop Move)', valor:1250, cat:'equipe'},
+      {desc:'João Vitor (Papaleone)', valor:4877, cat:'equipe'},
+      {desc:'João Vitor (Azulejão)', valor:1100, cat:'equipe'},
+      {desc:'Escritório', valor:1800, cat:'fixo'},
+      {desc:'Contabilidade + DARF', valor:397, cat:'fixo'},
+      {desc:'Imposto', valor:135, cat:'fixo'},
+      {desc:'Internet', valor:140, cat:'fixo'},
+      {desc:'Subido Pro', valor:1666, cat:'ferramenta'},
+      {desc:'Click Up', valor:350, cat:'ferramenta'},
+      {desc:'Reportei', valor:105, cat:'ferramenta'},
+      {desc:'Metrifiquei', valor:98, cat:'ferramenta'},
+      {desc:'Financiamento carro', valor:1918, cat:'carro'},
+      {desc:'Parcelas antecipadas', valor:2550, cat:'carro'},
+      {desc:'Seguro carro', valor:306, cat:'carro'},
+      {desc:'Gasolina', valor:280, cat:'carro'},
+    ]
+  },
+  mar: {
+    label: 'Março 2026',
+    receita_total: 63650,
+    despesas_total: 41891,
+    despesas_cpf: 15000,
+    despesas_cnpj: 26891,
+    despesas_carro: 5054,
+    lucro_planilha: 21759,
+    clientes: [
+      {nome:'NICOLLI & EXPLORE MILÃO', valor:1500}, {nome:'AUTOCENTER', valor:1200},
+      {nome:'AUTO ESCOLA 2000', valor:1300}, {nome:'HELIODORA - DENTISTA', valor:950},
+      {nome:'DUDA DAMAS', valor:900}, {nome:'KIVIA BRITES', valor:1200},
+      {nome:'CAMILA AMORIM', valor:1150}, {nome:'METAMORFOSE', valor:900},
+      {nome:'ELLEN REIS', valor:800}, {nome:'CASSIANO', valor:1200},
+      {nome:'MILENA CERQUEIRA', valor:1500}, {nome:'KARINA', valor:5850},
+      {nome:'RAYSSA', valor:1200}, {nome:'HELOISA DA SILVA', valor:1300},
+      {nome:'LUANA FERREIRA', valor:2500}, {nome:'MARIANA BICCA', valor:1200},
+      {nome:'ACADEMIA', valor:400}, {nome:'RENATA PINHEIRO', valor:1200},
+      {nome:'SARA ANITA', valor:1200}, {nome:'POP MOVE', valor:5000},
+      {nome:'ARMAZÉM', valor:3500}, {nome:'ANDY ADV', valor:800},
+      {nome:'ELI FOTOGRAFA', valor:1200}, {nome:'GLAUCY', valor:1200},
+      {nome:'FIBRATEC', valor:1200}, {nome:'MEL FOTOGRAFIAS', valor:1000},
+      {nome:'MAGALEE', valor:1100}, {nome:'CLOSER', valor:1000},
+      {nome:'AYLA', valor:1200}, {nome:'ANDREA', valor:2500},
+      {nome:'LETICIA', valor:1200}, {nome:'MATHEUS ESTEVÃO', valor:1200},
+      {nome:'ALICIA PARIS', valor:1200}, {nome:'AZULEJÃO', valor:2500},
+      {nome:'ISADORA STEFANNI', valor:1200}, {nome:'GABI FOTOGRAFA', valor:1200},
+      {nome:'ANDRÉ', valor:1000}, {nome:'DIANA', valor:1200},
+      {nome:'CABBANA', valor:800}, {nome:'ANA ANZOLIN', valor:1200},
+      {nome:'KAMILLA', valor:1500}, {nome:'ANA KAROLINE', valor:1500},
+      {nome:'CYNTIA CONSULTORIA', valor:500}, {nome:'CAMILA LOJA DALIS', valor:1500},
+    ],
+    despesas_det: [
+      {desc:'Pró-labore + DL (CPF)', valor:15000, cat:'equipe'},
+      {desc:'Lucas — Gestor', valor:4900, cat:'equipe'},
+      {desc:'Pedro Ian — Gestor', valor:4200, cat:'equipe'},
+      {desc:'Leonardo Jesus', valor:3250, cat:'equipe'},
+      {desc:'Lucas Nery', valor:2500, cat:'equipe'},
+      {desc:'Matheus — SDR', valor:2000, cat:'equipe'},
+      {desc:'João Vitor (Armazém)', valor:1750, cat:'equipe'},
+      {desc:'João Vitor (Pop Move)', valor:2500, cat:'equipe'},
+      {desc:'João Vitor (Azulejão)', valor:1100, cat:'equipe'},
+      {desc:'Escritório', valor:1800, cat:'fixo'},
+      {desc:'Contabilidade + DARF', valor:397, cat:'fixo'},
+      {desc:'Imposto', valor:135, cat:'fixo'},
+      {desc:'Internet', valor:140, cat:'fixo'},
+      {desc:'Subido Pro', valor:1666, cat:'ferramenta'},
+      {desc:'Click Up', valor:350, cat:'ferramenta'},
+      {desc:'Reportei', valor:105, cat:'ferramenta'},
+      {desc:'Metrifiquei', valor:98, cat:'ferramenta'},
+      {desc:'Financiamento carro', valor:1918, cat:'carro'},
+      {desc:'Parcelas antecipadas', valor:2550, cat:'carro'},
+      {desc:'Seguro carro', valor:306, cat:'carro'},
+      {desc:'Gasolina', valor:280, cat:'carro'},
+    ]
+  }
+};
+
+// ── Contract data for MRR projection ─────────
+const CONTRACTS = [
+  {nome:'AUTOESCOLA 2000',inicio:'2024-11-15',fim:'2026-04-15',valor:1300,gestor:'Lucas Nery'},
+  {nome:'DRA. HELIODORA',inicio:'2023-09-10',fim:'2026-04-16',valor:950,gestor:'Pedro Ian'},
+  {nome:'CAMILO AUTOCENTER',inicio:'2023-12-25',fim:'2026-06-25',valor:1200,gestor:'Pedro Ian'},
+  {nome:'DUDA DAMAS',inicio:'2025-10-08',fim:'2026-04-08',valor:900,gestor:'Leonardo'},
+  {nome:'EXPLORE MILÃO',inicio:'2024-06-15',fim:'2026-07-15',valor:750,gestor:'Leonardo'},
+  {nome:'NICOLLI PHOTO',inicio:'2024-06-16',fim:'2026-07-16',valor:750,gestor:'Leonardo'},
+  {nome:'CABBANA INTERIORES',inicio:'2024-08-10',fim:'2027-12-31',valor:800,gestor:'Pedro Ian'},
+  {nome:'KÍVIA BRITES',inicio:'2025-10-08',fim:'2026-04-08',valor:1200,gestor:'Pedro Ian'},
+  {nome:'CAMILA AMORIM',inicio:'2025-10-08',fim:'2026-10-08',valor:1150,gestor:'Lucas Nery'},
+  {nome:'METAMORFOSE',inicio:'2024-11-10',fim:'2027-01-15',valor:900,gestor:'Pedro Ian'},
+  {nome:'GREEN FORMATURAS',inicio:'2025-03-05',fim:'2026-04-08',valor:1200,gestor:'Lucas Nery'},
+  {nome:'ELLEN REIS',inicio:'2025-03-05',fim:'2026-09-06',valor:800,gestor:'Leonardo'},
+  {nome:'MILENA CERQUEIRA',inicio:'2025-03-10',fim:'2026-09-10',valor:1500,gestor:'Lucas Nery'},
+  {nome:'KARINA RODRIGUES',inicio:'2025-10-08',fim:'2026-09-10',valor:1200,gestor:'Leonardo'},
+  {nome:'RAYSSA RESENDE',inicio:'2025-10-08',fim:'2026-04-08',valor:1200,gestor:'Leonardo'},
+  {nome:'HELOÍSA DA SILVA',inicio:'2025-05-10',fim:'2026-11-15',valor:1300,gestor:'Pedro Ian'},
+  {nome:'LUANA FERREIRA',inicio:'2025-10-08',fim:'2027-01-08',valor:2500,gestor:'Leonardo'},
+  {nome:'MARIANA BICCA',inicio:'2025-07-17',fim:'2026-01-17',valor:1200,gestor:'Pedro Ian'},
+  {nome:'PAPA LEONE',inicio:'2025-08-15',fim:'2026-08-05',valor:4500,gestor:'Lucas Nery'},
+  {nome:'RENATA PINHEIRO',inicio:'2025-09-02',fim:'2026-03-02',valor:1200,gestor:'Lucas Nery'},
+  {nome:'SARA ANITA',inicio:'2025-09-12',fim:'2025-12-12',valor:1200,gestor:'Lucas Nery'},
+  {nome:'POP MOVE',inicio:'2025-09-17',fim:'2026-03-17',valor:2500,gestor:'Pedro Ian'},
+  {nome:'ARMAZEM DA DECORACAO',inicio:'2025-10-10',fim:'2026-05-06',valor:3500,gestor:'Pedro Ian'},
+  {nome:'ELIANE BRAGANTE',inicio:'2025-10-13',fim:'2026-04-16',valor:1200,gestor:'Lucas Nery'},
+  {nome:'GLAUCY',inicio:'2025-10-14',fim:'2026-04-24',valor:1200,gestor:'Pedro Ian'},
+  {nome:'FIBRATEC',inicio:'2025-10-15',fim:'2026-05-01',valor:1200,gestor:'Lucas Nery'},
+  {nome:'MEL FOTOGRAFIAS',inicio:'2025-10-19',fim:'2026-05-17',valor:500,gestor:'Lucas Nery'},
+  {nome:'MAGALEE',inicio:'2025-10-21',fim:'2026-03-02',valor:1100,gestor:'Lucas Nery'},
+  {nome:'CLOSER',inicio:'2025-10-25',fim:'2026-03-11',valor:1000,gestor:'Leonardo'},
+  {nome:'ANDREA',inicio:'2025-10-26',fim:'2026-03-12',valor:2500,gestor:'Leonardo'},
+  {nome:'AYLA',inicio:'2025-10-27',fim:'2026-03-13',valor:1200,gestor:'Leonardo'},
+  {nome:'LETICIA KURTZ',inicio:'2026-02-19',fim:'2026-07-19',valor:1200,gestor:'Pedro Ian'},
+  {nome:'AZULEJÃO',inicio:'2025-01-01',fim:'2027-12-31',valor:2500,gestor:'Pedro Ian'},
+  {nome:'ALICIA PARIS',inicio:'2026-02-08',fim:'2026-08-02',valor:1200,gestor:'Lucas Nery'},
+  {nome:'ISADORA STEFANI',inicio:'2026-02-05',fim:'2026-08-05',valor:1200,gestor:'Leonardo'},
+  {nome:'GABRIELLE BERLITZ',inicio:'2026-02-05',fim:'2026-08-05',valor:1200,gestor:'Pedro Ian'},
+  {nome:'ANDRÉ FULL DATAIL',inicio:'2025-01-01',fim:'2027-12-31',valor:1000,gestor:'Pedro Ian'},
+  {nome:'DIANA',inicio:'2026-02-09',fim:'2026-08-09',valor:1200,gestor:'Leonardo'},
+  {nome:'ANA ANZOLIN',inicio:'2026-02-23',fim:'2026-08-23',valor:1200,gestor:'Leonardo'},
+];
+
+function projMonth(yr, mo) {
+  // Returns {total, ativos, encerrando} for given year/month
+  const firstDay = new Date(yr, mo-1, 1);
+  const lastDay = new Date(yr, mo, 0);
+  let total=0, ativos=[], encerrando=[];
+  CONTRACTS.forEach(c=>{
+    if(!c.valor) return;
+    const ini = new Date(c.inicio);
+    const fim = new Date(c.fim);
+    if(ini <= lastDay && fim >= firstDay){
+      total += c.valor;
+      ativos.push(c);
+      // ends this month?
+      if(fim >= firstDay && fim <= lastDay) encerrando.push(c);
+    }
+  });
+  return {total, ativos, encerrando};
+}
+
+// ── Global period state ───────────────────────
+// All navigable periods: jan/fev/mar = real data; abr–set = future projection
+const ALL_PERIODS = [
+  {key:'jan', yr:2026, mo:1, label:'JAN 2026', type:'hist'},
+  {key:'fev', yr:2026, mo:2, label:'FEV 2026', type:'hist'},
+  {key:'mar', yr:2026, mo:3, label:'MAR 2026', type:'current'},
+  {key:'abr', yr:2026, mo:4, label:'ABR 2026', type:'future'},
+  {key:'mai', yr:2026, mo:5, label:'MAI 2026', type:'future'},
+  {key:'jun', yr:2026, mo:6, label:'JUN 2026', type:'future'},
+  {key:'jul', yr:2026, mo:7, label:'JUL 2026', type:'future'},
+  {key:'ago', yr:2026, mo:8, label:'AGO 2026', type:'future'},
+  {key:'set', yr:2026, mo:9, label:'SET 2026', type:'future'},
+];
+const MES_KEYS = ALL_PERIODS.map(p=>p.key);
+const MES_LABELS = Object.fromEntries(ALL_PERIODS.map(p=>[p.key, p.label]));
+let globalMes = 'mar';
+let globalView = 'mes';
+let finMes = 'mar';
+const catColor = {equipe:BLUE, fixo:AMBER, ferramenta:PURPLE, carro:GRAY};
+const catLabel = {equipe:'Equipe', fixo:'Fixo', ferramenta:'Ferramentas', carro:'Carro'};
+
+function getPeriod(key){ return ALL_PERIODS.find(p=>p.key===key)||ALL_PERIODS[2]; }
+
+function setGlobalMes(m){
+  globalMes = m;
+  finMes = MES_KEYS.indexOf(m) <= 2 ? m : 'mar'; // financeiro only has real data for jan-mar
+  updatePeriodBar();
+  render();
+}
+function shiftMes(dir){
+  const idx = MES_KEYS.indexOf(globalMes);
+  const newIdx = idx + dir;
+  if(newIdx < 0 || newIdx >= MES_KEYS.length) return;
+  setGlobalMes(MES_KEYS[newIdx]);
+}
+function setGlobalView(v){
+  globalView = v;
+  ['mes','tri','ano'].forEach(x=>{const el=document.getElementById('gv-'+x);if(el)el.classList.toggle('active',x===v);});
+}
+function updatePeriodBar(){
+  const p = getPeriod(globalMes);
+  const lbl = document.getElementById('g-period-label');
+  const tag = document.getElementById('g-tag');
+  const nowBtn = document.getElementById('g-tag-atual');
+  if(lbl){
+    lbl.textContent = p.label;
+    lbl.className = 'p-lbl' + (p.type==='future'?' future': p.type==='hist'?' past':'');
+  }
+  if(tag){
+    if(p.type==='current'){tag.textContent='MÊS ATUAL';tag.className='g-tag';}
+    else if(p.type==='future'){tag.textContent='PROJEÇÃO';tag.className='g-tag future';}
+    else{tag.textContent='HISTÓRICO';tag.className='g-tag past';}
+  }
+  if(nowBtn) nowBtn.style.display = p.type==='current'?'none':'block';
+}
+
+
+
+function renderFinanceiro(){
+  const d = FIN_DATA[finMes];
+  const lucro = d.receita_total - d.despesas_total;
+  const aRec = 0; // já recebido conforme planilha
+  const margem = d.receita_total>0 ? Math.round(lucro/d.receita_total*100) : 0;
+
+  // Compare with previous month
+  const prevKey = finMes==='fev'?'jan': finMes==='mar'?'fev':null;
+  const prev = prevKey ? FIN_DATA[prevKey] : null;
+  const deltaRec = prev ? d.receita_total - prev.receita_total : null;
+  const deltaLuc = prev ? lucro - (prev.receita_total - prev.despesas_total) : null;
+
+  document.getElementById('fin-metrics').innerHTML=`
+    <div class="mc lime"><div class="mc-l">Receita ${d.label.split(' ')[0]}</div><div class="mc-v lime" style="font-size:20px">${fmt(d.receita_total)}</div>${deltaRec!==null?`<div class="mc-s" style="color:${deltaRec>=0?LIME:RED}">${deltaRec>=0?'▲':'▼'} ${fmt(Math.abs(deltaRec))} vs mês ant.</div>`:''}</div>
+    <div class="mc danger"><div class="mc-l">Total despesas</div><div class="mc-v danger" style="font-size:20px">${fmt(d.despesas_total)}</div></div>
+    <div class="mc ${lucro>=0?'lime':'danger'}"><div class="mc-l">Lucro real</div><div class="mc-v ${lucro>=0?'lime':'danger'}" style="font-size:20px">${fmt(lucro)}</div>${deltaLuc!==null?`<div class="mc-s" style="color:${deltaLuc>=0?LIME:RED}">${deltaLuc>=0?'▲':'▼'} ${fmt(Math.abs(deltaLuc))} vs mês ant.</div>`:''}</div>
+    <div class="mc info"><div class="mc-l">Margem líquida</div><div class="mc-v info">${margem}%</div></div>
+    <div class="mc"><div class="mc-l">Clientes pagantes</div><div class="mc-v">${d.clientes.length}</div></div>
+    <div class="mc warn"><div class="mc-l">Custo equipe</div><div class="mc-v warn" style="font-size:18px">${fmt(d.despesas_det.filter(x=>x.cat==='equipe').reduce((s,x)=>s+x.valor,0))}</div></div>
+  `;
+
+  // Progress bar
+  const pct = Math.min(100, Math.round(d.receita_total / (d.receita_total + 10000) * 100));
+  document.getElementById('fin-prog').innerHTML=`
+    <div style="display:flex;justify-content:space-between;font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#444;margin-bottom:6px;">
+      <span>Receita recebida</span>
+      <span style="color:#c8f000;font-size:13px;font-weight:800;">${fmt(d.receita_total)}</span>
+    </div>
+    <div class="pw"><div class="pb2" style="width:${Math.min(100,Math.round(d.receita_total/80000*100))}%"></div></div>
+    <div class="pl"><span>R$ 0</span><span>Meta R$ 80.000</span></div>
+    <div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      ${['equipe','fixo','ferramenta','carro'].map(cat=>{
+        const total=d.despesas_det.filter(x=>x.cat===cat).reduce((s,x)=>s+x.valor,0);
+        return `<div style="background:#111;border-radius:4px;padding:8px 10px;border-left:3px solid ${catColor[cat]};">
+          <div style="font-size:10px;color:#444;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;">${catLabel[cat]}</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;color:#fff;">${fmt(total)}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // Clientes list
+  const sortedC = [...d.clientes].sort((a,b)=>b.valor-a.valor);
+  document.getElementById('fin-clientes-list').innerHTML = sortedC.map((c,i)=>`
+    <div class="ci">
+      <div>
+        <div class="cn">${i+1}. ${c.nome}</div>
+      </div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;color:#c8f000;">${fmt(c.valor)}</div>
+    </div>`).join('') +
+    `<div style="border-top:1px solid #222;margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;">
+      <span style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#555;">Total</span>
+      <span style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;color:#c8f000;">${fmt(sortedC.reduce((s,c)=>s+c.valor,0))}</span>
+    </div>`;
+
+  // Despesas list
+  document.getElementById('fin-despesas-list').innerHTML = d.despesas_det.map(x=>`
+    <div class="ci">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="width:3px;height:28px;background:${catColor[x.cat]};border-radius:2px;flex-shrink:0;"></div>
+        <div>
+          <div class="cn" style="font-size:12px;">${x.desc}</div>
+          <div class="cm">${catLabel[x.cat]}</div>
+        </div>
+      </div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;color:${catColor[x.cat]};">${fmt(x.valor)}</div>
+    </div>`).join('') +
+    `<div style="border-top:1px solid #222;margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;">
+      <span style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#555;">Total despesas</span>
+      <span style="font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:800;color:#e03e3e;">${fmt(d.despesas_total)}</span>
+    </div>`;
+
+  // Evolução real Jan-Mar + projeção Abr-Set
+  const evoLabels=['Jan','Fev','Mar','Abr*','Mai*','Jun*','Jul*','Ago*','Set*'];
+  const evoRec=[FIN_DATA.jan.receita_total, FIN_DATA.fev.receita_total, FIN_DATA.mar.receita_total,
+    projMonth(2026,4).total, projMonth(2026,5).total, projMonth(2026,6).total,
+    projMonth(2026,7).total, projMonth(2026,8).total, projMonth(2026,9).total];
+  const evoDesp=[FIN_DATA.jan.despesas_total, FIN_DATA.fev.despesas_total, FIN_DATA.mar.despesas_total,
+    FIN_DATA.mar.despesas_total, FIN_DATA.mar.despesas_total, FIN_DATA.mar.despesas_total,
+    FIN_DATA.mar.despesas_total, FIN_DATA.mar.despesas_total, FIN_DATA.mar.despesas_total];
+  const evoLuc=evoRec.map((r,i)=>r-evoDesp[i]);
+  mkC('fin-evolucao-chart',{type:'bar',data:{labels:evoLabels,datasets:[
+    {label:'Receita',data:evoRec,backgroundColor:evoRec.map((_,i)=>i<3?LIME:'rgba(200,240,0,.35)'),borderRadius:3,borderSkipped:false},
+    {label:'Despesas',data:evoDesp,backgroundColor:evoDesp.map((_,i)=>i<3?RED:'rgba(224,62,62,.35)'),borderRadius:3,borderSkipped:false},
+    {label:'Lucro',data:evoLuc,backgroundColor:evoLuc.map((v,i)=>i<3?BLUE:'rgba(74,158,255,.35)'),borderRadius:3,borderSkipped:false},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{
+    legend:{display:true,labels:{color:'#555',font:{size:10},padding:12,usePointStyle:true,pointStyleWidth:8}},
+    tooltip:{...tip,callbacks:{label:c=>c.dataset.label+': R$ '+Math.round(c.raw).toLocaleString('pt-BR'),afterBody:ctx=>{const i=ctx[0]?.dataIndex;return i>=3?['* Projeção baseada em contratos']:[];}}}
+  },scales:{y:{...scY,ticks:{color:'#444',callback:v=>'R$'+Math.round(v/1000)+'k'}},x:{...scX}}}});
+
+  // Bar chart receita vs despesas do mês
+  mkC('fin-bar-chart',{type:'bar',data:{labels:['Receita','Despesas','Lucro'],datasets:[{data:[d.receita_total,d.despesas_total,Math.max(0,lucro)],backgroundColor:[LIME,RED,BLUE],borderRadius:3,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>'R$ '+Math.round(c.raw).toLocaleString('pt-BR')}}},scales:{y:{...scY,ticks:{color:'#444',callback:v=>'R$'+Math.round(v/1000)+'k'}},x:{...scX}}}});
+}
+
+function renderRenovacoes(){
+  const urgent=clients.filter(x=>x.meses>0&&x.meses<=2).sort((a,b)=>a.meses-b.meses);
+  const medium=clients.filter(x=>x.meses>=3&&x.meses<=6).sort((a,b)=>a.meses-b.meses);
+  const nodate=clients.filter(x=>!x.fimContrato&&x.status==='ativo');
+  const semReu=clients.filter(x=>x.reuniao==='Não Feita'&&x.status==='ativo');
+  const mrrUrgent=urgent.reduce((s,c)=>s+c.valor,0);
+
+  document.getElementById('ren-metrics').innerHTML=`
+    <div class="mc danger"><div class="mc-l">Urgente (≤2 meses)</div><div class="mc-v danger">${urgent.length}</div></div>
+    <div class="mc warn"><div class="mc-l">Próximos (3-6 meses)</div><div class="mc-v warn">${medium.length}</div></div>
+    <div class="mc"><div class="mc-l">Sem data cadastrada</div><div class="mc-v">${nodate.length}</div></div>
+    <div class="mc danger"><div class="mc-l">MRR em renovação urgente</div><div class="mc-v danger" style="font-size:18px">${fmt(mrrUrgent)}</div></div>
+    <div class="mc info"><div class="mc-l">Sem reunião feita</div><div class="mc-v info">${semReu.length}</div></div>
+  `;
+
+  const renRow=c=>`<div class="rc">
+    <div><div class="cn">${c.name}</div><div class="cm">${c.gestor} · ${fmt(c.valor)}/mês${c.fimContrato?' · '+c.fimContrato.split('-').reverse().join('/'):''}  </div></div>
+    <div style="text-align:right"><div class="rd">${c.meses===0?'VENCIDO':c.meses===1?'1 MÊS':c.meses+' MESES'}</div><div class="rl">para encerrar</div></div>
+  </div>`;
+
+  document.getElementById('ren-urgent').innerHTML=urgent.length?urgent.map(renRow).join(''):`<div class="empty">Nenhum urgente.</div>`;
+  document.getElementById('ren-medium').innerHTML=medium.length?medium.map(renRow).join(''):`<div class="empty">Nenhum no período.</div>`;
+  document.getElementById('ren-nodate').innerHTML=nodate.length?nodate.map(c=>clientRowFull(c)).join(''):`<div class="empty">Todos os ativos têm data cadastrada.</div>`;
+  document.getElementById('ren-reu').innerHTML=semReu.length?semReu.map(c=>`<div class="ci"><div><div class="cn">${c.name}</div><div class="cm">${c.gestor} · ${c.resultado}</div></div><button class="ib" onclick="editClient(${c.id})">marcar feita</button></div>`).join(''):`<div class="empty">Todos os ativos têm reunião feita.</div>`;
+}
+
+function render(){
+  finMes = globalMes;
+  renderOverview();
+  renderClientes();
+  renderHealth();
+  renderGestores();
+  renderFinanceiro();
+  renderRenovacoes();
+}
+
+function goTab(name,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+document.getElementById('m-client').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));});
+
+updatePeriodBar();
+render();
+</script>
+</body>
+</html>
